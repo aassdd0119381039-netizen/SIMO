@@ -1,0 +1,158 @@
+html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIMO MUSIC 👑</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+  body{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;color:#fff;overflow:hidden;
+    background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1200&q=80') center/cover no-repeat fixed;
+  }
+  /* أنيميشن الإضاءة */
+  @keyframes glow{0%,100%{box-shadow:0 0 25px rgba(0,255,136,.3)}50%{box-shadow:0 0 45px rgba(0,255,136,.7)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .box{
+    position:relative;z-index:1;background:rgba(10,10,10,0.78);backdrop-filter:blur(15px);
+    border:2px solid #00ff88;padding:30px;border-radius:28px;text-align:center;width:100%;max-width:440px;
+    animation:glow 2.5s infinite;
+  }
+  .logo{font-size:70px;animation:float 2s infinite}
+  h1{color:#00ff88;font-size:32px;margin:5px 0;letter-spacing:3px;text-shadow:0 0 15px #00ff88}
+  .crown{color:gold;font-size:14px;margin-bottom:12px}
+  p{color:#ddd;font-size:14px;margin-bottom:20px;line-height:1.7}
+  input{display:none}
+  .pick{background:linear-gradient(45deg,#00ff88,#00ccff);color:#000;padding:16px;border-radius:30px;display:block;font-weight:bold;cursor:pointer;font-size:16px;box-shadow:0 5px 20px rgba(0,255,136,.4)}
+  #name{color:#00ff88;font-size:13px;margin:12px 0;min-height:18px;word-break:break-all}
+  .btn{background:#fff;color:#000;border:none;padding:16px;border-radius:30px;width:100%;font-weight:bold;font-size:17px;cursor:pointer}
+  .btn:disabled{background:#333;color:#777}
+  #status{margin-top:15px;color:#00ff88;font-size:14px;min-height:20px;font-weight:bold}
+  #progressWrap{width:100%;height:8px;background:#222;border-radius:20px;margin-top:15px;display:none;overflow:hidden}
+  #progress{height:100%;width:0%;background:linear-gradient(90deg,#00ff88,#00ccff);transition:width .3s}
+  audio{width:100%;margin-top:15px;display:none;border-radius:12px}
+  /* زر التنزيل - مخفي في البداية */
+  #download{
+    background:linear-gradient(45deg,#FFD700,#FFA500);
+    color:#000;padding:17px;border-radius:30px;margin-top:16px;
+    display:none;text-decoration:none;font-weight:bold;font-size:18px;
+    box-shadow:0 5px 25px rgba(255,215,0,.5)
+  }
+  .foot{margin-top:18px;font-size:11px;color:#999}
+  .note{font-size:11px;color:#FFD700;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">🎵</div>
+  <h1>SIMO MUSIC</h1>
+  <div class="crown">👑 الأسطورة 👑</div>
+  <p>حول أي فيديو لي أغنية<br>اسمعها كاملة وبعدين حملها</p>
+
+  <label class="pick" for="video">📁 اختار فيديو من تلفونك</label>
+  <input type="file" id="video" accept="video/*">
+  <div id="name"></div>
+
+  <button class="btn" id="btn" onclick="convert()">تحويل لي أغنية 🎧</button>
+  <div id="status"></div>
+
+  <div id="progressWrap"><div id="progress"></div></div>
+
+  <audio id="player" controls></audio>
+
+  <!-- زر التنزيل بيظهر بعد الأغنية تكمل بس -->
+  <a id="download" download="SIMO-MUSIC.mp3">👑 ⬇️ تنزيل الأغنية الآن</a>
+  <div id="note" class="note" style="display:none">تم تشغيل الأغنية كاملة ✅ ممكن تحملها هسي</div>
+
+  <div class="foot">Made by SIMO 🇸🇩 | SIMO LEGEND</div>
+</div>
+
+<script>
+let videoFile = null;
+document.getElementById('video').addEventListener('change', e=>{
+  videoFile = e.target.files[0];
+  if(videoFile){
+    document.getElementById('name').innerText = "✅ " + videoFile.name;
+    document.getElementById('download').style.display = 'none';
+    document.getElementById('note').style.display = 'none';
+    document.getElementById('player').style.display = 'none';
+  }
+});
+
+async function convert(){
+  if(!videoFile){ alert("اختار فيديو اول يا أسطورة"); return; }
+  let status = document.getElementById('status');
+  let btn = document.getElementById('btn');
+  let progressWrap = document.getElementById('progressWrap');
+  let progress = document.getElementById('progress');
+  btn.disabled = true;
+  progressWrap.style.display = 'block';
+  status.innerText = "⏳ جاري التحويل...";
+
+  try{
+    let videoUrl = URL.createObjectURL(videoFile);
+    let video = document.createElement('video');
+    video.src = videoUrl;
+    video.muted = false;
+    video.playsInline = true;
+    await new Promise(res => video.onloadedmetadata = res);
+    
+    let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let source = audioCtx.createMediaElementSource(video);
+    let dest = audioCtx.createMediaStreamDestination();
+    source.connect(dest);
+    source.connect(audioCtx.destination);
+
+    let recorder = new MediaRecorder(dest.stream, {mimeType: 'audio/webm'});
+    let chunks = [];
+    recorder.ondataavailable = e => { if(e.data.size>0) chunks.push(e.data); };
+    
+    recorder.onstop = ()=>{
+      let blob = new Blob(chunks, {type:'audio/webm'});
+      let url = URL.createObjectURL(blob);
+      let player = document.getElementById('player');
+      player.src = url;
+      player.style.display = 'block';
+      player.play();
+
+      // نخفي زر التنزيل لحدي الأغنية تكمل
+      document.getElementById('download').style.display = 'none';
+      document.getElementById('note').style.display = 'none';
+      status.innerText = "🎧 اسمع الأغنية كاملة... زر التنزيل حيظهر بعد تخلص";
+      progress.style.width = '100%';
+
+      // أول ما الأغنية تكمل للنهاية - يظهر زر التنزيل
+      player.onended = ()=>{
+        let dl = document.getElementById('download');
+        dl.href = url;
+        dl.style.display = 'block';
+        document.getElementById('note').style.display = 'block';
+        status.innerText = "✅ كملت الأغنية! حملها هسي 👑";
+        btn.disabled = false;
+        btn.innerText = "حول فيديو تاني 🔄";
+      };
+
+      // تحديث شريط التقدم مع التشغيل
+      player.ontimeupdate = ()=>{
+        if(player.duration){
+          progress.style.width = (player.currentTime / player.duration * 100) + '%';
+        }
+      };
+    };
+
+    video.currentTime = 0;
+    await video.play();
+    recorder.start();
+    status.innerText = "🎙️ بنسجل الصوت... خلي الفيديو شغال";
+    video.onended = ()=>{ recorder.stop(); video.pause(); };
+    setTimeout(()=>{ if(recorder.state=='recording'){ recorder.stop(); video.pause(); } }, 180000);
+
+  }catch(e){
+    status.innerText = "❌ المتصفح منع الصوت، دوس على الفيديو مرة وجرب تاني";
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
